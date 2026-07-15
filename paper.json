@@ -1,0 +1,167 @@
+{
+  "order": 23,
+  "slug": "tensor-programs-v-mup",
+  "title": "Tensor Programs V: Tuning Large Neural Networks via Zero-Shot Hyperparameter Transfer",
+  "shortTitle": "μP",
+  "authors": "Yang et al.",
+  "year": 2022,
+  "arxiv": "2203.03466",
+  "module": "Scaling Laws",
+  "difficulty": "Advanced",
+  "minutes": 75,
+  "prerequisites": [
+    "Gradient descent",
+    "Weight initialization",
+    "Width scaling in neural networks",
+    "Learning-rate tuning"
+  ],
+  "oneLine": "Maximal Update Parametrization makes optimization behavior stable across width, so hyperparameters tuned on a small proxy can transfer to a much larger model.",
+  "problem": [
+    "A learning rate that works for a small network often fails after width changes, forcing expensive retuning at target scale.",
+    "Standard parametrization does not keep every layer's activations, logits, and feature updates in a consistent nontrivial regime as width approaches infinity.",
+    "The paper develops μP and demonstrates zero-shot transfer of learning rate, initialization scale, and other hyperparameters across model width."
+  ],
+  "intuition": [
+    "Widening a layer adds many terms to each sum. Without compensating scales, signals or updates can vanish, explode, or change relative importance.",
+    "μP assigns width-aware initialization, multipliers, and optimizer learning-rate rules so each trainable feature changes by order one rather than freezing or blowing up.",
+    "A small model becomes a wind tunnel: tune it cheaply under the same μP family, then reuse the selected hyperparameters on the full-width model."
+  ],
+  "visual": {
+    "title": "One model family, many widths",
+    "caption": "Define a base shape, derive each layer's width multiplier, and apply μP rules so validation curves align around the same best hyperparameter.",
+    "steps": [
+      "Choose a base model and a smaller delta model that reveal which dimensions scale.",
+      "Record infinite-width dimensions and calculate width multipliers for parameters.",
+      "Use μP-aware initialization, output scaling, and optimizer parameter groups.",
+      "Sweep learning rate on the proxy, verify the optimum is stable across two widths, then transfer it to the target."
+    ]
+  },
+  "math": [
+    {
+      "name": "Stable preactivation scale",
+      "formula": "h_i = Σ_j W_ij x_j,   Var(W_ij) ∝ 1/fan_in",
+      "plainEnglish": "As fan-in grows, individual weights shrink so the sum remains order one instead of growing with width.",
+      "variables": [
+        "h_i: neuron preactivation",
+        "W_ij: weight entry",
+        "x_j: input feature",
+        "fan_in: number of summed inputs"
+      ]
+    },
+    {
+      "name": "Maximal feature update goal",
+      "formula": "Δh = O(1) as width n → ∞",
+      "plainEnglish": "μP chooses layer-specific scales so learned representation changes remain finite and nonzero at large width: neither exploding nor becoming lazy.",
+      "variables": [
+        "Δh: training-induced feature change",
+        "n: model width",
+        "O(1): bounded nonvanishing scale"
+      ]
+    },
+    {
+      "name": "Hyperparameter transfer test",
+      "formula": "argmin_η L_val(η; n_small) ≈ argmin_η L_val(η; n_large)",
+      "plainEnglish": "The practical promise is that the best learning rate η stays near the same numeric value across widths in a correctly implemented μP family.",
+      "variables": [
+        "η: tuned learning rate",
+        "L_val: validation loss",
+        "n_small, n_large: proxy and target widths"
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "A proxy learning-rate sweep",
+    "setup": "A team wants a 4096-wide model. It defines 256- and 512-wide μP proxies and tests learning rates 0.0003, 0.001, and 0.003.",
+    "steps": [
+      "On width 256, validation losses are 2.45, 2.31, and 2.38, so 0.001 wins.",
+      "On width 512, losses are 2.36, 2.22, and 2.30, again selecting 0.001.",
+      "The aligned optimum is evidence that the parametrization and parameter groups are likely consistent.",
+      "Transfer 0.001 to width 4096 and spend only a small verification budget before the main run."
+    ],
+    "answer": "The proxy suggests learning rate 0.001. Agreement across at least two proxy widths is a crucial check; a drifting optimum often signals an implementation mistake."
+  },
+  "implementation": [
+    "Define base shapes with a trusted μP implementation; special-case embeddings, hidden matrices, biases, normalization vectors, and the readout as required.",
+    "Create optimizer parameter groups using the library's width multipliers instead of applying one manually guessed scaling rule to every tensor.",
+    "Run a coordinate check: inspect activation and update statistics across widths to find layers that vanish or grow.",
+    "Keep depth, batch-size interpretation, optimizer, tokenizer, and training objective aligned between proxy and target; μTransfer is strongest across width, not arbitrary recipe changes."
+  ],
+  "readingGuide": {
+    "before": [
+      "Review Xavier-style variance preservation.",
+      "Understand why matrix sums scale with fan-in.",
+      "Know what a learning-rate sweep measures."
+    ],
+    "while": [
+      "Separate parametrization rules from empirical transfer results.",
+      "Track which tensor dimensions become infinite.",
+      "Notice the distinction between stable activations and maximal useful updates."
+    ],
+    "after": [
+      "Use a μP library on a two-layer network.",
+      "Plot loss versus learning rate for two widths.",
+      "Explain why changing depth is not automatically covered by width transfer."
+    ]
+  },
+  "memoryHooks": [
+    "μP keeps features learning at infinite width.",
+    "Tune a wind-tunnel model, then fly the large one.",
+    "Base shape plus width multipliers define the family.",
+    "A drifting optimum is a debugging signal."
+  ],
+  "interview": [
+    {
+      "question": "What is zero-shot hyperparameter transfer in μP?",
+      "answer": "It is tuning a hyperparameter on a much smaller width and reusing the same numeric value at target width without a full target-scale sweep."
+    },
+    {
+      "question": "How is μP different from ordinary variance-preserving initialization?",
+      "answer": "Variance preservation stabilizes forward activations; μP additionally scales parameter updates and the readout so feature learning remains finite and nontrivial across width."
+    },
+    {
+      "question": "What is a practical sign that μP was implemented incorrectly?",
+      "answer": "The best learning rate shifts systematically with width, or activation and update coordinates vanish or explode in width-comparison checks."
+    }
+  ],
+  "pitfalls": [
+    "Using standard output layers or optimizer groups inside an otherwise μP model.",
+    "Assuming μTransfer covers changes in depth, batch size, data, or optimizer without validation.",
+    "Testing only one proxy width, which cannot reveal whether the optimum drifts.",
+    "Hand-copying width exponents without accounting for a framework's parameter shapes and optimizer semantics."
+  ],
+  "quiz": [
+    {
+      "question": "What quantity does maximal update aim to keep nontrivial as width grows?",
+      "choices": [
+        "Feature updates",
+        "Dataset size",
+        "GPU temperature",
+        "Vocabulary order"
+      ],
+      "correct": 0,
+      "explanation": "Learned representations should change by a finite, nonzero amount rather than freeze or explode."
+    },
+    {
+      "question": "What is the safest evidence for learning-rate transfer?",
+      "choices": [
+        "The same optimum at multiple proxy widths",
+        "One successful batch",
+        "A larger checkpoint",
+        "Zero initialization everywhere"
+      ],
+      "correct": 0,
+      "explanation": "Aligned sweeps across widths test the invariance μP is designed to create."
+    },
+    {
+      "question": "Which change is μP primarily designed to transfer across?",
+      "choices": [
+        "Width",
+        "Language",
+        "Tokenizer vocabulary",
+        "Number of training epochs only"
+      ],
+      "correct": 0,
+      "explanation": "The theory constructs a width-indexed family; other axes require separate care."
+    }
+  ]
+}

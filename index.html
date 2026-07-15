@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en" data-theme="scaling">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A beginner-first, end-to-end visual guide to Tensor Programs V: Tuning Large Neural Networks via Zero-Shot Hyperparameter Transfer.">
+  <meta property="og:title" content="μP — Paper 23 Explained">
+  <meta property="og:description" content="Intuition, visual mechanism, math, worked example, implementation notes, interview prep, and quiz.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://darshfatwani.github.io/paper-23-tensor-programs-v-mup/">
+  <meta property="og:image" content="https://darshfatwani.github.io/paper-23-tensor-programs-v-mup/og.jpg">
+  <link rel="canonical" href="https://darshfatwani.github.io/paper-23-tensor-programs-v-mup/">
+  <title>μP · Paper 23 Explained</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#lesson">Skip to lesson</a>
+  <div class="reading-line" aria-hidden="true"><span id="reading-progress"></span></div>
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="Paper explained home">
+      <span class="brand-mark">P/23</span>
+      <span>Paper, decoded.</span>
+    </a>
+    <nav class="desktop-nav" aria-label="Lesson sections">
+      <a href="#intuition">Intuition</a>
+      <a href="#visual">Visual</a>
+      <a href="#math">Math</a>
+      <a href="#paper">Paper guide</a>
+      <a href="#interview">Interview</a>
+    </nav>
+    <a class="header-link" href="https://arxiv.org/abs/2203.03466" target="_blank" rel="noreferrer">Original paper ↗</a>
+  </header>
+
+  <main id="lesson">
+    <section class="hero" id="top">
+      <div class="hero-copy reveal">
+        <div class="meta-row">
+          <span class="pill">Paper 23 / 27</span>
+          <span>Scaling Laws</span>
+          <span>2022</span>
+        </div>
+        <p class="kicker">ZERO → INTUITION → MATH → IMPLEMENTATION</p>
+        <h1>Tensor Programs V: Tuning Large Neural Networks via Zero-Shot Hyperparameter Transfer</h1>
+        <p class="hero-summary">Maximal Update Parametrization makes optimization behavior stable across width, so hyperparameters tuned on a small proxy can transfer to a much larger model.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#problem">Start the lesson</a>
+          <a class="button button-secondary" href="https://arxiv.org/pdf/2203.03466" target="_blank" rel="noreferrer">Open paper PDF ↗</a>
+        </div>
+      </div>
+      <aside class="paper-ticket reveal" aria-label="Paper overview">
+        <div class="ticket-top"><span>READING PASS</span><strong>23</strong></div>
+        <div class="ticket-center">
+          <p>μP</p>
+          <div class="ticket-code" aria-hidden="true"><i style="height:35px"></i><i style="height:14px"></i><i style="height:21px"></i><i style="height:28px"></i><i style="height:35px"></i><i style="height:14px"></i><i style="height:21px"></i><i style="height:28px"></i><i style="height:35px"></i><i style="height:14px"></i><i style="height:21px"></i><i style="height:28px"></i><i style="height:35px"></i><i style="height:14px"></i><i style="height:21px"></i><i style="height:28px"></i><i style="height:35px"></i><i style="height:14px"></i><i style="height:21px"></i><i style="height:28px"></i><i style="height:35px"></i><i style="height:14px"></i></div>
+        </div>
+        <dl>
+          <div><dt>Authors</dt><dd>Yang et al.</dd></div>
+          <div><dt>Level</dt><dd>Advanced</dd></div>
+          <div><dt>Time</dt><dd>75 min</dd></div>
+          <div><dt>arXiv</dt><dd>2203.03466</dd></div>
+        </dl>
+      </aside>
+    </section>
+
+    <section class="lesson-strip" aria-label="Lesson path">
+      <span><b>01</b>Problem</span>
+<span><b>02</b>Intuition</span>
+<span><b>03</b>Mechanism</span>
+<span><b>04</b>Math</span>
+<span><b>05</b>Example</span>
+<span><b>06</b>Build</span>
+<span><b>07</b>Read</span>
+<span><b>08</b>Recall</span>
+<span><b>09</b>Interview</span>
+<span><b>10</b>Quiz</span>
+    </section>
+
+    <section class="content-section" id="prerequisites" data-section="prerequisites">
+      
+  <div class="section-head">
+    <p class="eyebrow">Before you begin</p>
+    <h2>Three ideas to know first</h2>
+    <p class="section-lede">Do not worry if these are fuzzy. Use them as a checklist, then return after the lesson.</p>
+  </div>
+      <div class="prereq-grid"><article><span>01</span><p>Gradient descent</p></article>
+<article><span>02</span><p>Weight initialization</p></article>
+<article><span>03</span><p>Width scaling in neural networks</p></article>
+<article><span>04</span><p>Learning-rate tuning</p></article></div>
+      <button class="complete-button" type="button" data-complete="prerequisites">Mark section complete</button>
+    </section>
+
+    <section class="content-section split-section" id="problem" data-section="problem">
+      <div>
+  <div class="section-head">
+    <p class="eyebrow">01 · The problem</p>
+    <h2>Why did this paper need to exist?</h2>
+    
+  </div></div>
+      <div class="big-list"><article class="reveal"><span>01</span><p>A learning rate that works for a small network often fails after width changes, forcing expensive retuning at target scale.</p></article>
+<article class="reveal"><span>02</span><p>Standard parametrization does not keep every layer&#039;s activations, logits, and feature updates in a consistent nontrivial regime as width approaches infinity.</p></article>
+<article class="reveal"><span>03</span><p>The paper develops μP and demonstrates zero-shot transfer of learning rate, initialization scale, and other hyperparameters across model width.</p></article></div>
+      <button class="complete-button" type="button" data-complete="problem">Mark section complete</button>
+    </section>
+
+    <section class="content-section" id="intuition" data-section="intuition">
+      
+  <div class="section-head">
+    <p class="eyebrow">02 · Intuition</p>
+    <h2>Build the mental model before the equations</h2>
+    <p class="section-lede">If you can retell these ideas in your own words, the derivation will feel much lighter.</p>
+  </div>
+      <div class="intuition-grid"><article class="number-card reveal"><span>01</span><p>Widening a layer adds many terms to each sum. Without compensating scales, signals or updates can vanish, explode, or change relative importance.</p></article>
+<article class="number-card reveal"><span>02</span><p>μP assigns width-aware initialization, multipliers, and optimizer learning-rate rules so each trainable feature changes by order one rather than freezing or blowing up.</p></article>
+<article class="number-card reveal"><span>03</span><p>A small model becomes a wind tunnel: tune it cheaply under the same μP family, then reuse the selected hyperparameters on the full-width model.</p></article></div>
+      <button class="complete-button" type="button" data-complete="intuition">Mark section complete</button>
+    </section>
+
+    <section class="content-section visual-section" id="visual" data-section="visual">
+      
+  <div class="section-head">
+    <p class="eyebrow">03 · Visual mechanism</p>
+    <h2>One model family, many widths</h2>
+    <p class="section-lede">Define a base shape, derive each layer&#039;s width multiplier, and apply μP rules so validation curves align around the same best hyperparameter.</p>
+  </div>
+      <div class="visual-lab reveal" data-visual>
+        <div class="pipeline" role="img" aria-label="One model family, many widths: four-stage mechanism"><div class="pipeline-node is-active" data-node="0"><span>1</span><strong>Compute budget</strong></div><div class="pipeline-arrow" aria-hidden="true">→</div>
+<div class="pipeline-node" data-node="1"><span>2</span><strong>Model/data choice</strong></div><div class="pipeline-arrow" aria-hidden="true">→</div>
+<div class="pipeline-node" data-node="2"><span>3</span><strong>Measured loss</strong></div><div class="pipeline-arrow" aria-hidden="true">→</div>
+<div class="pipeline-node" data-node="3"><span>4</span><strong>Scaling decision</strong></div></div>
+        <div class="visual-steps"><button type="button" class="visual-step is-active" data-step="0"><span>1</span>Choose a base model and a smaller delta model that reveal which dimensions scale.</button>
+<button type="button" class="visual-step" data-step="1"><span>2</span>Record infinite-width dimensions and calculate width multipliers for parameters.</button>
+<button type="button" class="visual-step" data-step="2"><span>3</span>Use μP-aware initialization, output scaling, and optimizer parameter groups.</button>
+<button type="button" class="visual-step" data-step="3"><span>4</span>Sweep learning rate on the proxy, verify the optimum is stable across two widths, then transfer it to the target.</button></div>
+        <div class="visual-status" aria-live="polite"><span>Step 1</span><p>Choose a base model and a smaller delta model that reveal which dimensions scale.</p></div>
+      </div>
+      <button class="complete-button" type="button" data-complete="visual">Mark section complete</button>
+    </section>
+
+    <section class="content-section" id="math" data-section="math">
+      
+  <div class="section-head">
+    <p class="eyebrow">04 · The math</p>
+    <h2>Decode the equations, one block at a time</h2>
+    <p class="section-lede">Read the plain-English sentence first. Then match each symbol to its job.</p>
+  </div>
+      <div class="math-stack">
+      <article class="math-card reveal">
+        <div class="math-number">M1</div>
+        <div>
+          <h3>Stable preactivation scale</h3>
+          <div class="formula" role="math" aria-label="Stable preactivation scale">h_i = Σ_j W_ij x_j,   Var(W_ij) ∝ 1/fan_in</div>
+          <p>As fan-in grows, individual weights shrink so the sum remains order one instead of growing with width.</p>
+          <details>
+            <summary>Decode every symbol</summary>
+            <ul class="symbol-list"><li>h_i: neuron preactivation</li>
+<li>W_ij: weight entry</li>
+<li>x_j: input feature</li>
+<li>fan_in: number of summed inputs</li></ul>
+          </details>
+        </div>
+      </article>
+
+      <article class="math-card reveal">
+        <div class="math-number">M2</div>
+        <div>
+          <h3>Maximal feature update goal</h3>
+          <div class="formula" role="math" aria-label="Maximal feature update goal">Δh = O(1) as width n → ∞</div>
+          <p>μP chooses layer-specific scales so learned representation changes remain finite and nonzero at large width: neither exploding nor becoming lazy.</p>
+          <details>
+            <summary>Decode every symbol</summary>
+            <ul class="symbol-list"><li>Δh: training-induced feature change</li>
+<li>n: model width</li>
+<li>O(1): bounded nonvanishing scale</li></ul>
+          </details>
+        </div>
+      </article>
+
+      <article class="math-card reveal">
+        <div class="math-number">M3</div>
+        <div>
+          <h3>Hyperparameter transfer test</h3>
+          <div class="formula" role="math" aria-label="Hyperparameter transfer test">argmin_η L_val(η; n_small) ≈ argmin_η L_val(η; n_large)</div>
+          <p>The practical promise is that the best learning rate η stays near the same numeric value across widths in a correctly implemented μP family.</p>
+          <details>
+            <summary>Decode every symbol</summary>
+            <ul class="symbol-list"><li>η: tuned learning rate</li>
+<li>L_val: validation loss</li>
+<li>n_small, n_large: proxy and target widths</li></ul>
+          </details>
+        </div>
+      </article></div>
+      <button class="complete-button" type="button" data-complete="math">Mark section complete</button>
+    </section>
+
+    <section class="content-section example-section" id="example" data-section="example">
+      
+  <div class="section-head">
+    <p class="eyebrow">05 · Worked example</p>
+    <h2>A proxy learning-rate sweep</h2>
+    <p class="section-lede">A team wants a 4096-wide model. It defines 256- and 512-wide μP proxies and tests learning rates 0.0003, 0.001, and 0.003.</p>
+  </div>
+      <ol class="worked-steps"><li>On width 256, validation losses are 2.45, 2.31, and 2.38, so 0.001 wins.</li>
+<li>On width 512, losses are 2.36, 2.22, and 2.30, again selecting 0.001.</li>
+<li>The aligned optimum is evidence that the parametrization and parameter groups are likely consistent.</li>
+<li>Transfer 0.001 to width 4096 and spend only a small verification budget before the main run.</li></ol>
+      <div class="answer-box"><span>Answer</span><p>The proxy suggests learning rate 0.001. Agreement across at least two proxy widths is a crucial check; a drifting optimum often signals an implementation mistake.</p></div>
+      <button class="complete-button" type="button" data-complete="example">Mark section complete</button>
+    </section>
+
+    <section class="content-section split-section" id="implementation" data-section="implementation">
+      <div>
+  <div class="section-head">
+    <p class="eyebrow">06 · Build it</p>
+    <h2>What changes when theory meets code?</h2>
+    <p class="section-lede">These are the checks that keep a correct-looking implementation from becoming a slow or unstable one.</p>
+  </div></div>
+      <ul class="check-list"><li>Define base shapes with a trusted μP implementation; special-case embeddings, hidden matrices, biases, normalization vectors, and the readout as required.</li>
+<li>Create optimizer parameter groups using the library&#039;s width multipliers instead of applying one manually guessed scaling rule to every tensor.</li>
+<li>Run a coordinate check: inspect activation and update statistics across widths to find layers that vanish or grow.</li>
+<li>Keep depth, batch-size interpretation, optimizer, tokenizer, and training objective aligned between proxy and target; μTransfer is strongest across width, not arbitrary recipe changes.</li></ul>
+      <button class="complete-button" type="button" data-complete="implementation">Mark section complete</button>
+    </section>
+
+    <section class="content-section paper-section" id="paper" data-section="paper">
+      
+  <div class="section-head">
+    <p class="eyebrow">07 · Original paper</p>
+    <h2>Read the paper without getting lost</h2>
+    <p class="section-lede">Use three passes. You are not supposed to understand every appendix on the first read.</p>
+  </div>
+      <div class="reading-grid">
+        <article><span>PASS 1</span><h3>Before reading</h3><ul><li>Review Xavier-style variance preservation.</li>
+<li>Understand why matrix sums scale with fan-in.</li>
+<li>Know what a learning-rate sweep measures.</li></ul></article>
+        <article><span>PASS 2</span><h3>While reading</h3><ul><li>Separate parametrization rules from empirical transfer results.</li>
+<li>Track which tensor dimensions become infinite.</li>
+<li>Notice the distinction between stable activations and maximal useful updates.</li></ul></article>
+        <article><span>PASS 3</span><h3>After reading</h3><ul><li>Use a μP library on a two-layer network.</li>
+<li>Plot loss versus learning rate for two widths.</li>
+<li>Explain why changing depth is not automatically covered by width transfer.</li></ul></article>
+      </div>
+      <div class="paper-cta">
+        <div><p class="eyebrow">PRIMARY SOURCE</p><h3>μP</h3><p>Yang et al. · 2022 · arXiv:2203.03466</p></div>
+        <div><a class="button button-primary" href="https://arxiv.org/abs/2203.03466" target="_blank" rel="noreferrer">Abstract ↗</a><a class="button button-secondary" href="https://arxiv.org/pdf/2203.03466" target="_blank" rel="noreferrer">PDF ↗</a></div>
+      </div>
+      <button class="complete-button" type="button" data-complete="paper">Mark section complete</button>
+    </section>
+
+    <section class="content-section recall-section" id="recall" data-section="recall">
+      
+  <div class="section-head">
+    <p class="eyebrow">08 · Remember</p>
+    <h2>The small set of ideas worth carrying forward</h2>
+    
+  </div>
+      <div class="memory-grid"><article><span>1</span><p>μP keeps features learning at infinite width.</p></article>
+<article><span>2</span><p>Tune a wind-tunnel model, then fly the large one.</p></article>
+<article><span>3</span><p>Base shape plus width multipliers define the family.</p></article>
+<article><span>4</span><p>A drifting optimum is a debugging signal.</p></article></div>
+      <div class="pitfall-box"><h3>Common traps</h3><ul><li>Using standard output layers or optimizer groups inside an otherwise μP model.</li>
+<li>Assuming μTransfer covers changes in depth, batch size, data, or optimizer without validation.</li>
+<li>Testing only one proxy width, which cannot reveal whether the optimum drifts.</li>
+<li>Hand-copying width exponents without accounting for a framework&#039;s parameter shapes and optimizer semantics.</li></ul></div>
+      <button class="complete-button" type="button" data-complete="recall">Mark section complete</button>
+    </section>
+
+    <section class="content-section" id="interview" data-section="interview">
+      
+  <div class="section-head">
+    <p class="eyebrow">09 · Interview prep</p>
+    <h2>Questions that reveal real understanding</h2>
+    <p class="section-lede">Say your answer aloud before opening the explanation.</p>
+  </div>
+      <div class="interview-list">
+      <details class="interview-card">
+        <summary><span>Q1</span>What is zero-shot hyperparameter transfer in μP?</summary>
+        <p>It is tuning a hyperparameter on a much smaller width and reusing the same numeric value at target width without a full target-scale sweep.</p>
+      </details>
+
+      <details class="interview-card">
+        <summary><span>Q2</span>How is μP different from ordinary variance-preserving initialization?</summary>
+        <p>Variance preservation stabilizes forward activations; μP additionally scales parameter updates and the readout so feature learning remains finite and nontrivial across width.</p>
+      </details>
+
+      <details class="interview-card">
+        <summary><span>Q3</span>What is a practical sign that μP was implemented incorrectly?</summary>
+        <p>The best learning rate shifts systematically with width, or activation and update coordinates vanish or explode in width-comparison checks.</p>
+      </details></div>
+      <button class="complete-button" type="button" data-complete="interview">Mark section complete</button>
+    </section>
+
+    <section class="content-section quiz-section" id="quiz" data-section="quiz">
+      
+  <div class="section-head">
+    <p class="eyebrow">10 · Self-check</p>
+    <h2>Can you retrieve the core ideas?</h2>
+    <p class="section-lede">Retrieval beats rereading. Check each answer and explain why the alternatives fail.</p>
+  </div>
+      <div class="quiz-list">
+      <fieldset class="quiz-card" data-correct="0" data-explanation="Learned representations should change by a finite, nonzero amount rather than freeze or explode.">
+        <legend><span>1</span>What quantity does maximal update aim to keep nontrivial as width grows?</legend>
+        <div class="quiz-options">
+          <label><input type="radio" name="quiz-0" value="0"><span>Feature updates</span></label>
+<label><input type="radio" name="quiz-0" value="1"><span>Dataset size</span></label>
+<label><input type="radio" name="quiz-0" value="2"><span>GPU temperature</span></label>
+<label><input type="radio" name="quiz-0" value="3"><span>Vocabulary order</span></label>
+        </div>
+        <button class="button button-secondary check-answer" type="button">Check answer</button>
+        <p class="quiz-feedback" aria-live="polite"></p>
+      </fieldset>
+
+      <fieldset class="quiz-card" data-correct="0" data-explanation="Aligned sweeps across widths test the invariance μP is designed to create.">
+        <legend><span>2</span>What is the safest evidence for learning-rate transfer?</legend>
+        <div class="quiz-options">
+          <label><input type="radio" name="quiz-1" value="0"><span>The same optimum at multiple proxy widths</span></label>
+<label><input type="radio" name="quiz-1" value="1"><span>One successful batch</span></label>
+<label><input type="radio" name="quiz-1" value="2"><span>A larger checkpoint</span></label>
+<label><input type="radio" name="quiz-1" value="3"><span>Zero initialization everywhere</span></label>
+        </div>
+        <button class="button button-secondary check-answer" type="button">Check answer</button>
+        <p class="quiz-feedback" aria-live="polite"></p>
+      </fieldset>
+
+      <fieldset class="quiz-card" data-correct="0" data-explanation="The theory constructs a width-indexed family; other axes require separate care.">
+        <legend><span>3</span>Which change is μP primarily designed to transfer across?</legend>
+        <div class="quiz-options">
+          <label><input type="radio" name="quiz-2" value="0"><span>Width</span></label>
+<label><input type="radio" name="quiz-2" value="1"><span>Language</span></label>
+<label><input type="radio" name="quiz-2" value="2"><span>Tokenizer vocabulary</span></label>
+<label><input type="radio" name="quiz-2" value="3"><span>Number of training epochs only</span></label>
+        </div>
+        <button class="button button-secondary check-answer" type="button">Check answer</button>
+        <p class="quiz-feedback" aria-live="polite"></p>
+      </fieldset></div>
+      <div class="score-box" aria-live="polite"><span>Your score</span><strong id="quiz-score">0 / 3</strong></div>
+      <button class="complete-button" type="button" data-complete="quiz">Mark lesson complete</button>
+    </section>
+
+    <section class="finish-section">
+      <p class="eyebrow">END OF PAPER 23</p>
+      <h2>You now own the map. Revisit the math when you need the terrain.</h2>
+      <div class="finish-actions"><a class="button button-primary" href="#top">Review from top ↑</a><button class="button button-secondary" id="download-notes" type="button">Download memory notes</button></div>
+    </section>
+  </main>
+
+  <aside class="progress-dock" aria-label="Lesson completion">
+    <div><span>Lesson progress</span><strong id="completion-label">0%</strong></div>
+    <div class="completion-track"><span id="completion-bar"></span></div>
+  </aside>
+
+  <footer>
+    <div><span class="brand-mark">P/23</span><p>Independent educational notes. Read the original paper for authoritative details.</p></div>
+    <a href="https://arxiv.org/abs/2203.03466" target="_blank" rel="noreferrer">arXiv:2203.03466 ↗</a>
+  </footer>
+  <script>window.PAPER_META = {"slug":"tensor-programs-v-mup","shortTitle":"μP","memoryHooks":["μP keeps features learning at infinite width.","Tune a wind-tunnel model, then fly the large one.","Base shape plus width multipliers define the family.","A drifting optimum is a debugging signal."]};</script>
+  <script src="script.js"></script>
+</body>
+</html>
